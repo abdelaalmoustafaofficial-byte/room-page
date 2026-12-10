@@ -30,6 +30,9 @@ body{margin:0;background:#EFE8DC;color:#17140F;font-family:"Cairo",system-ui,-ap
 .b-in:focus,.b-sel:focus,.b-ta:focus{outline:none;border-color:#1C5C46;background:#fff;box-shadow:0 0 0 3px rgba(28,92,70,.12)}
 .b-sel{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5l5-5' fill='none' stroke='%236E6558' stroke-width='1.8' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:left 14px center;padding-left:34px}
 .b-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.b-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#F1EBE0;border:1px solid #E0D6C5;border-radius:13px;padding:4px}
+.b-seg button{font-family:inherit;font-size:14.5px;font-weight:800;border:0;background:transparent;color:#6E6558;border-radius:10px;padding:10px 0;cursor:pointer;min-height:40px}
+.b-seg button.on{background:#fff;color:#1C5C46;box-shadow:0 1px 4px rgba(23,20,15,.12)}
 .b-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #C9BCA6;background:#FBF8F2;border-radius:14px;padding:18px 12px;font-size:14px;font-weight:700;color:#1C5C46;cursor:pointer;text-align:center;transition:.15s}
 .b-drop:active{background:#F2EDE3}
 .b-drop small{font-size:11.5px;font-weight:500;color:#8A8175}
@@ -108,6 +111,8 @@ body{margin:0;background:#F7F2EA;color:#17140F;font-family:"Cairo",system-ui,-ap
 .rp-title{margin:0;font-size:22px;font-weight:800;line-height:1.4;letter-spacing:-.2px}
 .rp-loc{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;font-size:14px;color:var(--muted);font-weight:600;line-height:1.5}
 .rp-loc svg{width:16px;height:16px;flex:0 0 auto;margin-top:3px;color:#9A8F7E}
+.rp-specs{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:12px 0 0}
+.rp-specs li{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-size:13px;font-weight:700;color:#3A342C}
 .rp-price{margin:16px 0 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .rp-price-row{display:flex;align-items:baseline;gap:6px}
 .rp-num{font-size:34px;font-weight:800;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
@@ -157,6 +162,7 @@ body{margin:0;background:#F7F2EA;color:#17140F;font-family:"Cairo",system-ui,-ap
    DEMO DATA — the real room at 8 Ahmed Fakhry St, Nasr City
    ============================================================ */
 var DEMO = {
+  deal: "rent",
   title: "غرفة مفردة بحمام خاص",
   price: 11000,
   area: "8 شارع أحمد فخري، مدينة نصر",
@@ -233,6 +239,14 @@ function fmt(n){
   if(!v || !isFinite(v)) return String(n||"");
   return v.toLocaleString("en-US");
 }
+function roomWord(n){
+  var v = Number(n);
+  if(!v) return "";
+  if(v === 1) return "غرفة واحدة";
+  if(v === 2) return "غرفتين";
+  if(v >= 3 && v <= 10) return v + " غرف";
+  return v + " غرفة";
+}
 function waNumber(p){
   var d = String(p||"").replace(/[^\d]/g,"");
   if(d.indexOf("00")===0) d = d.slice(2);
@@ -267,11 +281,16 @@ function roomBody(d){
   out.push('<div class="rp-sheet">');
   if(d.title) out.push('<h1 class="rp-title">'+esc(d.title)+'</h1>');
   if(d.area) out.push('<p class="rp-loc">'+I.pin+'<span>'+esc(d.area)+'</span></p>');
+  var specs = [];
+  if(d.sqm) specs.push(esc(d.sqm)+' م²');
+  if(d.roomsCount) specs.push(esc(roomWord(d.roomsCount)));
+  if(specs.length) out.push('<ul class="rp-specs">'+specs.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>');
 
+  var isSale = (d.deal === "sale");
   if(d.price){
     out.push('<div class="rp-price"><div class="rp-price-row">');
-    out.push('<span class="rp-num">'+esc(fmt(d.price))+'</span><span class="rp-cur">ج.م</span>');
-    out.push('<span class="rp-per">في الشهر</span>');
+    out.push('<span class="rp-num">'+esc(fmt(d.price))+'</span><span class="rp-cur">'+(isSale?"جنيه":"ج.م")+'</span>');
+    if(!isSale) out.push('<span class="rp-per">في الشهر</span>');
     out.push('</div>');
     var inc = (d.included||[]).filter(Boolean);
     if(inc.length){
@@ -326,7 +345,7 @@ function roomBody(d){
   if(wa){
     var msg = "السلام عليكم، شفت إعلان "+(d.title||"الغرفة")+
       (d.area?" في "+d.area:"")+
-      (d.price?" — "+fmt(d.price)+" ج.م في الشهر":"")+
+      (d.price?" — "+fmt(d.price)+(d.deal==="sale"?" جنيه":" ج.م في الشهر"):"")+
       ". ممكن أعرف لو لسه متاحة وأشوفها إمتى؟";
     out.push('<div class="rp-cta"><div class="rp-cta-in">');
     out.push('<a class="rp-wa" href="https://wa.me/'+wa+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">'+I.wa+'كلمني على واتساب</a>');
@@ -353,7 +372,7 @@ function roomDoc(d){
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'+
   '<meta name="theme-color" content="#F7F2EA">\n'+
   '<title>'+esc((d.title||"غرفة للإيجار")+(d.area?" — "+d.area:""))+'</title>\n'+
-  '<meta name="description" content="'+esc((d.title||"غرفة")+(d.price?" — "+fmt(d.price)+" ج.م في الشهر":"")+(d.area?" — "+d.area:""))+'">\n'+
+  '<meta name="description" content="'+esc((d.title||"غرفة")+(d.price?" — "+fmt(d.price)+(d.deal==="sale"?" جنيه":" ج.م في الشهر"):"")+(d.area?" — "+d.area:""))+'">\n'+
   '<style>'+FONT_CSS+ROOM_CSS+'</style>\n</head>\n<body>\n'+roomBody(d)+'\n'+roomScript()+'\n</body>\n</html>';
 }
 
@@ -385,6 +404,9 @@ window.addEventListener("hashchange", function(){ location.reload(); });
    ============================================================ */
 function buildBuilder(root){
   var state = {
+    deal: DEMO.deal || "rent",
+    sqm: "",
+    roomsCount: "",
     photos: DEMO.photos.map(function(p){ return p.src; }),
     title: DEMO.title,
     price: String(DEMO.price),
@@ -417,19 +439,30 @@ function buildBuilder(root){
         '</section>',
         '<section class="b-card">',
           '<h2><span>2</span>البيانات الأساسية</h2>',
+          '<div class="b-field"><label>نوع العرض</label>',
+            '<div class="b-seg" id="dealSeg"><button type="button" data-deal="rent"'+(state.deal!=="sale"?' class="on"':'')+'>إيجار</button><button type="button" data-deal="sale"'+(state.deal==="sale"?' class="on"':'')+'>بيع</button></div>',
+          '</div>',
           '<div class="b-field"><label for="title">عنوان الإعلان</label>',
-            '<input class="b-in" id="title" value="'+esc(state.title)+'" placeholder="مثال: غرفة مفردة بحمام خاص" maxlength="70">',
+            '<input class="b-in" id="title" value="'+esc(state.title)+'" placeholder="مثال: شقة 3 غرف في مدينة نصر" maxlength="70">',
           '</div>',
           '<div class="b-row">',
-            '<div class="b-field"><label for="price">السعر في الشهر (ج.م)</label>',
+            '<div class="b-field"><label for="price" id="priceLabel">السعر في الشهر (ج.م)</label>',
               '<input class="b-in" id="price" inputmode="numeric" value="'+esc(state.price)+'" placeholder="11000" maxlength="9">',
             '</div>',
-            '<div class="b-field"><label for="rooms">عدد الغرف المتاحة</label>',
+            '<div class="b-field"><label for="rooms">عدد الوحدات المتاحة</label>',
               '<input class="b-in" id="rooms" inputmode="numeric" value="'+esc(state.rooms)+'" placeholder="8" maxlength="3">',
             '</div>',
           '</div>',
           '<div class="b-field"><label for="area">العنوان</label>',
             '<input class="b-in" id="area" value="'+esc(state.area)+'" placeholder="مثال: 8 شارع أحمد فخري، مدينة نصر" maxlength="90">',
+          '</div>',
+          '<div class="b-row">',
+            '<div class="b-field"><label for="sqm">المساحة (م²)</label>',
+              '<input class="b-in" id="sqm" inputmode="numeric" value="'+esc(state.sqm)+'" placeholder="120" maxlength="6">',
+            '</div>',
+            '<div class="b-field"><label for="roomsCount">عدد الغرف</label>',
+              '<input class="b-in" id="roomsCount" inputmode="numeric" value="'+esc(state.roomsCount)+'" placeholder="3" maxlength="3">',
+            '</div>',
           '</div>',
           '<div class="b-field"><label for="nearby">قريب من إيه؟</label>',
             '<input class="b-in" id="nearby" value="'+esc(state.nearby)+'" placeholder="مستشفى حسبو الدولي، سيتي ستارز">',
@@ -448,7 +481,7 @@ function buildBuilder(root){
           '</div>',
           '<div class="b-row">',
             '<div class="b-field"><label for="audience">لمين؟</label>',
-              '<select class="b-sel" id="audience"><option'+(state.audience==="رجال فقط"?' selected':'')+'>رجال فقط</option><option'+(state.audience==="سيدات فقط"?' selected':'')+'>سيدات فقط</option><option'+(state.audience==="عائلات"?' selected':'')+'>عائلات</option><option value=""'+(state.audience===""?' selected':'')+'>مش محدد</option></select>',
+              '<select class="b-sel" id="audience"><option value=""'+(state.audience===""?' selected':'')+'>مش محدد</option><option'+(state.audience==="رجال فقط"?' selected':'')+'>رجال فقط</option><option'+(state.audience==="سيدات فقط"?' selected':'')+'>سيدات فقط</option><option'+(state.audience==="عائلات"?' selected':'')+'>عائلات</option></select>',
             '</div>',
             '<div class="b-field"><label for="phone">رقم واتساب</label>',
               '<input class="b-in" id="phone" inputmode="tel" value="'+esc(state.phone)+'" placeholder="01000000000" maxlength="18">',
@@ -511,8 +544,11 @@ function buildBuilder(root){
     if(f) notes.push({icon:I.sofa, title:"التأثيث", text:f});
     if(l) notes.push({icon:I.wash, title:"الغسيل", text:l});
     return {
+      deal: state.deal,
       title: $("title").value.trim(),
       price: $("price").value.trim(),
+      sqm: $("sqm").value.trim(),
+      roomsCount: $("roomsCount").value.trim(),
       area: $("area").value.trim(),
       nearby: splitList($("nearby").value),
       included: splitList($("included").value),
@@ -545,6 +581,20 @@ function buildBuilder(root){
     if(e.target.id === "audience") refresh();
   });
   form.addEventListener("submit", function(e){ e.preventDefault(); });
+
+  function syncDeal(){
+    $("priceLabel").textContent = state.deal === "sale" ? "السعر (ج.م)" : "السعر في الشهر (ج.م)";
+    Array.prototype.forEach.call($("dealSeg").children, function(b){
+      b.className = (b.getAttribute("data-deal") === state.deal) ? "on" : "";
+    });
+  }
+  $("dealSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-deal]");
+    if(!b) return;
+    state.deal = b.getAttribute("data-deal");
+    syncDeal();
+    refresh();
+  });
 
   /* quick-add chips */
   Array.prototype.forEach.call(document.querySelectorAll(".b-quick"), function(box){
@@ -684,6 +734,7 @@ function buildBuilder(root){
   });
 
   renderThumbs();
+  syncDeal();
   refresh();
 }
 </script>
